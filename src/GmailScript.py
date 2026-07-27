@@ -9,7 +9,7 @@ from google.auth.transport.requests import Request
 from googleapiclient.discovery import build
 
 import database
-from main import callback
+
 
 
 SCOPES = ['https://www.googleapis.com/auth/gmail.modify']
