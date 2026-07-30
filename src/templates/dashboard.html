@@ -286,7 +286,7 @@
       cursor: pointer;
     }
  
-    /* DELETE BAR */
+    /* Trash BAR */
     .delete-bar {
       display: none;
       align-items: center; gap: 12px;
@@ -419,16 +419,27 @@
   </div>
   </form>
  
-  <form id="trashForm" method="POST" action="/trash">
-    {% if start_date %}
+ <form id="trashForm" method="POST" action="/trash">
+  {% if start_date %}
   <input type="hidden" name="start_date" value="{{ start_date }}"/>
   <input type="hidden" name="end_date" value="{{ end_date }}"/>
   {% endif %}
-  <div class="delete-bar" id="deleteBar">
-    <span><strong id="selectedCount">0</strong> senders selected</span>
-    <button type="button" class="btn-delete" onclick="confirmDelete()">🗑 Move to Trash</button>
-  </div>
 </form>
+
+<form id="deleteForm" method="POST" action="/delete">
+  {% if start_date %}
+  <input type="hidden" name="start_date" value="{{ start_date }}"/>
+  <input type="hidden" name="end_date" value="{{ end_date }}"/>
+  {% endif %}
+</form>
+
+<div class="delete-bar" id="deleteBar">
+  <span><strong id="selectedCount">0</strong> senders selected</span>
+  <button type="button" class="btn-ghost" style="margin-left:auto" onclick="confirmAction('trash')">🗑 Move to Trash</button>
+  <button type="button" class="btn-delete" onclick="confirmAction('delete')">✕ Permanently Delete</button>
+</div>
+
+
  
   <div class="table-wrap">
     <table>
@@ -522,6 +533,8 @@
 }
 
   
+
+  
  
   function toggleAll(cb) {
     document.querySelectorAll('.row-check').forEach(c => c.checked = cb.checked);
@@ -535,26 +548,34 @@
   bar.classList.toggle('visible', checked.length > 0);
 }
 
-function confirmDelete() {
+function confirmAction(action) {
   const checked = document.querySelectorAll('.row-check:checked');
   const senders = Array.from(checked).map(c => c.value);
   const count = senders.length;
 
-  if (!confirm(`Move all emails from ${count} sender(s) to trash?\n\nThis will trash all promotional emails from:\n${senders.join('\n')}`)) {
-    return;
+  if (action === 'trash') {
+    if (!confirm(`Move all emails from ${count} sender(s) to trash?\n\n${senders.join('\n')}`)) return;
+    const form = document.getElementById('trashForm');
+    senders.forEach(s => {
+      const input = document.createElement('input');
+      input.type = 'hidden';
+      input.name = 'senders';
+      input.value = s;
+      form.appendChild(input);
+    });
+    form.submit();
+  } else {
+    if (!confirm(`⚠️ PERMANENT DELETE — cannot be undone.\n\nPermanently delete ALL emails from ${count} sender(s)?\n\n${senders.join('\n')}`)) return;
+    const form = document.getElementById('deleteForm');
+    senders.forEach(s => {
+      const input = document.createElement('input');
+      input.type = 'hidden';
+      input.name = 'senders';
+      input.value = s;
+      form.appendChild(input);
+    });
+    form.submit();
   }
-
-  // inject hidden inputs so the form posts the selected sender emails
-  const form = document.getElementById('trashForm');
-  senders.forEach(s => {
-    const input = document.createElement('input');
-    input.type = 'hidden';
-    input.name = 'senders';
-    input.value = s;
-    form.appendChild(input);
-  });
-
-  form.submit();
 }
 
 // initialize

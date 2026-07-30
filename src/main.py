@@ -95,6 +95,21 @@ async def trash_senders(request: Request, senders: List[str] = Form(...), start_
         total_trashed += gmail.trash_emails_from_sender(service, sender , start_date, end_date)
 
     return RedirectResponse(f"/dashboard?trashed={total_trashed}", status_code=303)
+
+@app.post("/delete")
+async def delete_senders(request: Request, senders: List[str] = Form(...), start_date: str = Form(None), end_date: str = Form(None)):
+    email = request.session.get('email')
+    if not email:
+        return RedirectResponse("/")
+
+    creds = gmail.load_creds(email)
+    service = gmail.build_service(creds)
+
+    total_deleted = 0
+    for sender in senders:
+        total_deleted += gmail.delete_emails_from_sender(service, sender , start_date, end_date)
+
+    return RedirectResponse(f"/dashboard?deleted={total_deleted}", status_code=303)
 #allows user to filter emails by date range
 @app.post("/filter")
 async def filter_date(request: Request, start_date: str = Form(...), end_date: str = Form(...)):

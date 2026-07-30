@@ -125,6 +125,38 @@ def trash_emails_from_sender(service, sender_email , start_date=None, end_date=N
    
     return trashed
 
+def delete_emails_from_sender(service, sender_email , start_date=None, end_date=None):
+    deleted = 0
+    page_token = None
+    
+    while True:
+        query = f'from:{sender_email} category:promotions'
+        if start_date and end_date:
+            start = start_date.replace("-", "/")
+            end = end_date.replace("-", "/")
+            query += f' after:{start} before:{end}' 
+
+        results = service.users().messages().list(
+            userId='me',
+            q= query
+            ,
+            maxResults=100,
+            pageToken=page_token
+        ).execute()
+        messages = results.get('messages', [])
+        if not messages:
+            break
+        batch = service.new_batch_http_request()
+        for msg in messages:
+            batch.add(service.users().messages().delete(userId='me', id=msg['id']))
+            deleted += 1
+        batch.execute()
+        page_token = results.get('nextPageToken')
+        if not page_token:
+            break
+   
+    return deleted
+
 def filter_by_date(service, start_date, end_date):
     start_date = start_date.replace("-", "/")
     end_date = end_date.replace("-", "/")
