@@ -383,30 +383,7 @@
       <div class="stat-value">{{ total }}</div>
       <div class="stat-detail">across {{ sender_count }} senders</div>
     </div>
-    <div class="stat-card">
-      <div class="stat-label">
-        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M10.29 3.86L1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"/><line x1="12" y1="9" x2="12" y2="13"/><line x1="12" y1="17" x2="12.01" y2="17"/></svg>
-        Phishing Threats
-      </div>
-      <div class="stat-value warn">-</div>
-      <div class="stat-detail"> - emails flagged</div>
-    </div>
-    <div class="stat-card">
-      <div class="stat-label">
-        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/><circle cx="12" cy="12" r="3"/></svg>
-        Unread Spam
-      </div>
-      <div class="stat-value danger">-</div>
-      <div class="stat-detail"> - of total</div>
-    </div>
-    <div class="stat-card">
-      <div class="stat-label">
-        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><ellipse cx="12" cy="5" rx="9" ry="3"/><path d="M21 12c0 1.66-4 3-9 3s-9-1.34-9-3"/><path d="M3 5v14c0 1.66 4 3 9 3s9-1.34 9-3V5"/></svg>
-        Storage Used
-      </div>
-      <div class="stat-value">253 MB</div>
-      <div class="stat-detail">by spam senders</div>
-    </div>
+   
   </div>
  
   <div class="table-header">
@@ -461,9 +438,7 @@
           <th>Sender</th>
           <th>Category</th>
           <th class="sortable">Emails ↕</th>
-          <th>Unread</th>
-          <th>Size</th>
-          <th>Latest</th>
+          
         </tr>
       </thead>
       <tbody>
@@ -475,19 +450,49 @@
             </td>
             <td><span class="badge badge-promo">Promotions</span></td>
             <td><span class="count">{{ s.count }}</span></td>
-            <td>—</td>
-            <td>—</td>
-            <td>—</td>
+            
         </tr>
         {% endfor %}
+        
         
          
       </tbody>
     </table>
+    <div style="display:flex; align-items:center; justify-content:center; gap:16px; padding:16px; border-top:1px solid var(--border);">
+  <button class="btn-ghost" id="prevBtn" onclick="prevPage()">← Prev</button>
+  <span id="pageInfo" style="font-size:13px; color:var(--muted);"></span>
+  <button class="btn-ghost" id="nextBtn" onclick="nextPage()">Next →</button>
+  </div>
   </div>
 </main>
  
 <script>
+
+  //set variables for pagination
+  const rowsPerPage = 10;
+  let currentPage = 0;
+  const rows = Array.from(document.querySelectorAll('tbody tr'));
+  const totalPages = Math.ceil(rows.length / rowsPerPage);
+  // render the initial page
+  function renderPage(page) {
+  rows.forEach((row, i) => {
+    row.style.display = (i >= page * rowsPerPage && i < (page + 1) * rowsPerPage) ? '' : 'none';
+  });
+  // update page info and button states
+  document.getElementById('pageInfo').textContent = `Page ${page + 1} of ${totalPages}`;
+  document.getElementById('prevBtn').disabled = page === 0;
+  document.getElementById('nextBtn').disabled = page === totalPages - 1;
+  }
+  // functions to navigate pages
+  function nextPage() {
+  if (currentPage < totalPages - 1) { currentPage++; renderPage(currentPage); }
+  }
+
+  function prevPage() {
+  if (currentPage > 0) { currentPage--; renderPage(currentPage); }
+  }
+
+
   function toggleFilter() {
     const f = document.getElementById('dateFilter');
     f.style.display = f.style.display === 'none' ? 'flex' : 'none';
@@ -551,6 +556,9 @@ function confirmDelete() {
 
   form.submit();
 }
+
+// initialize
+renderPage(currentPage);
 </script>
 </body>
 </html>

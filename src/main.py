@@ -34,6 +34,11 @@ async def login(request: Request):
     request.session['state'] = state
     return RedirectResponse(auth_url)
 
+@app.get("/logout")
+async def logout(request: Request):
+    request.session.clear()
+    return RedirectResponse("/")
+
 @app.get("/callback")
 async def callback(request: Request):
     state = request.session.get('state')
