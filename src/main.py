@@ -11,7 +11,8 @@ from src import GmailScript as gmail
 import os
 from fastapi import Form
 from typing import List
-
+import json
+from google_auth_oauthlib.flow import Flow
 
 app = FastAPI()
 app.add_middleware(SessionMiddleware, secret_key=os.getenv("SESSION_SECRET", "dev-secret"))
@@ -21,6 +22,9 @@ templates = Jinja2Templates(directory="src/templates")
 SCOPES = ['https://www.googleapis.com/auth/gmail.modify']
 REDIRECT_URI = os.getenv("REDIRECT_URI", "http://localhost:8000/callback")
 
+credentials_info = json.loads(os.getenv("GOOGLE_CREDENTIALS"))
+
+
 database.init_db()
 
 @app.get("/", response_class=HTMLResponse)
@@ -29,7 +33,7 @@ async def index(request: Request):
 
 @app.get("/login")
 async def login(request: Request):
-    flow = Flow.from_client_secrets_file('credentials.json', scopes=SCOPES, redirect_uri=REDIRECT_URI)
+    flow = Flow.from_client_config(credentials_info, scopes=SCOPES, redirect_uri=REDIRECT_URI)
     auth_url, state = flow.authorization_url(prompt='consent', access_type='offline')
     request.session['state'] = state
     return RedirectResponse(auth_url)
@@ -42,7 +46,7 @@ async def logout(request: Request):
 @app.get("/callback")
 async def callback(request: Request):
     state = request.session.get('state')
-    flow = Flow.from_client_secrets_file('credentials.json', scopes=SCOPES, redirect_uri=REDIRECT_URI, state=state)
+    flow = Flow.from_client_config(credentials_info, scopes=SCOPES, redirect_uri=REDIRECT_URI, state=state)
     authorization_response = str(request.url).replace("http://", "https://")
     flow.fetch_token(authorization_response=authorization_response)
 
