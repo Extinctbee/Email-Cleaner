@@ -5,9 +5,9 @@ from fastapi.templating import Jinja2Templates
 from starlette.middleware.sessions import SessionMiddleware
 from google_auth_oauthlib.flow import Flow
 import sys
-sys.path.insert(0, '/app/src')
-import database
-from src import GmailScript as gmail
+
+from . import database
+from . import GmailScript as gmail
 import os
 from fastapi import Form
 from typing import List
