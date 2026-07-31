@@ -165,7 +165,7 @@ def filter_by_date(service, start_date, end_date):
     query = f'after:{start_date} before:{end_date} category:promotions'
     senders_counts = {}
     
-    print(f"DEBUG query: {query}")  # add this
+   
 
     page_token = None
     ''' Loop through pages of results with the pageToken parameter until 
@@ -181,7 +181,7 @@ def filter_by_date(service, start_date, end_date):
             if header['name'] == 'From':
                 sender = header['value']
                 senders_counts[sender] = senders_counts.get(sender, 0) + 1
-                print(f"DEBUG found sender: {sender}")
+               
     while True:            
         results = service.users().messages().list(
             userId='me', 
@@ -192,7 +192,7 @@ def filter_by_date(service, start_date, end_date):
        
         
         page_messages = results.get('messages', [])
-        print(f"DEBUG page_messages count: {len(page_messages)}")
+       
         if not page_messages:
             break
 
