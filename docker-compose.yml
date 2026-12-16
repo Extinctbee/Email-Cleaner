@@ -27,6 +27,8 @@ services:
       DB_NAME: email_cleaner
       DB_USER: admin
       DB_PASSWORD: ${DB_PASSWORD}
+      SESSION_SECRET: ${SESSION_SECRET}
+      GOOGLE_CREDENTIALS: ${GOOGLE_CREDENTIALS}
     ports:
       - "8000:8000"
     volumes:

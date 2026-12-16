@@ -1,9 +1,6 @@
-import os
-import pickle
+import json
 
-
-from google_auth_oauthlib.flow import InstalledAppFlow
-from google.auth.transport.requests import Request
+from google.oauth2.credentials import Credentials
 from googleapiclient.discovery import build
 
 from . import database
@@ -19,26 +16,6 @@ def login(service):
     
     return service.users().getProfile(userId='me').execute()
     
-
-def get_gmail_service(User_Emails = None):
-    creds = None
-    token_filename = f"{User_Emails}_token.pickle" if User_Emails else "temp_token.pickle"
-    
-    if User_Emails:
-        saved_token_filename = database.get_token_filename(User_Emails)
-        if saved_token_filename:
-            token_filename = saved_token_filename
-    if os.path.exists(token_filename):
-        with open(token_filename, 'rb') as token:
-            creds = pickle.load(token)
-    else:
-        flow = InstalledAppFlow.from_client_secrets_file('credentials.json', SCOPES)
-        creds = flow.run_local_server(port=0)
-        
-        with open(token_filename, 'wb') as token:
-            pickle.dump(creds, token)
-
-    return build('gmail', 'v1', credentials=creds) , token_filename
 
 def scan_inbox_by_batches(service, max_pages=10):
     sender_counts = {}
@@ -126,7 +103,14 @@ def trash_emails_from_sender(service, sender_email , start_date=None, end_date=N
 def delete_emails_from_sender(service, sender_email , start_date=None, end_date=None):
     deleted = 0
     page_token = None
-    
+
+    def callback(request_id, response, exception):
+        nonlocal deleted
+        if exception is None:
+            deleted += 1
+        else:
+            print(f"Delete failed: {exception}")
+
     while True:
         query = f'from:{sender_email} category:promotions'
         if start_date and end_date:
@@ -144,10 +128,9 @@ def delete_emails_from_sender(service, sender_email , start_date=None, end_date=
         messages = results.get('messages', [])
         if not messages:
             break
-        batch = service.new_batch_http_request()
+        batch = service.new_batch_http_request(callback=callback)
         for msg in messages:
             batch.add(service.users().messages().delete(userId='me', id=msg['id']))
-            deleted += 1
         batch.execute()
         page_token = results.get('nextPageToken')
         if not page_token:
@@ -212,21 +195,12 @@ def filter_by_date(service, start_date, end_date):
 def build_service(creds):
     return build('gmail', 'v1', credentials=creds)
 
-def save_creds(creds, token_filename):
-    with open(token_filename, 'wb') as token:
-        pickle.dump(creds, token)
+def save_creds(email, creds):
+    database.save_token(email, creds.to_json())
 
 def load_creds(email):
-    token_filename = database.get_token_filename(email) or f"{email}_token.pickle"
-    if os.path.exists(token_filename):
-        with open(token_filename, 'rb') as token:
-            return pickle.load(token)
-    return None
-
-
-
-    
-        
-       
-        
-    
+    token = database.get_token(email)
+    try:
+        return Credentials.from_authorized_user_info(json.loads(token)) if token else None
+    except ValueError:  # old rows hold a pickle filename; user signs in again
+        return None

@@ -4,7 +4,6 @@ from fastapi.responses import HTMLResponse, RedirectResponse
 from fastapi.templating import Jinja2Templates
 from starlette.middleware.sessions import SessionMiddleware
 from google_auth_oauthlib.flow import Flow
-import sys
 
 from . import database
 from . import GmailScript as gmail
@@ -12,12 +11,13 @@ import os
 from fastapi import Form
 from typing import List
 import json
-from google_auth_oauthlib.flow import Flow
+from pathlib import Path
 
 app = FastAPI()
-app.add_middleware(SessionMiddleware, secret_key=os.getenv("SESSION_SECRET", "dev-secret"))
+# No fallback: a guessable secret lets anyone forge a session cookie
+app.add_middleware(SessionMiddleware, secret_key=os.environ["SESSION_SECRET"])
 
-templates = Jinja2Templates(directory="src/templates")
+templates = Jinja2Templates(directory=Path(__file__).parent / "templates")
 
 SCOPES = ['https://www.googleapis.com/auth/gmail.modify']
 REDIRECT_URI = os.getenv("REDIRECT_URI", "http://localhost:8000/callback")
@@ -55,9 +55,7 @@ async def callback(request: Request):
     profile = gmail.login(service)
     email = profile['emailAddress']
 
-    token_filename = f"{email}_token.pickle"
-    gmail.save_creds(creds, token_filename)
-    database.save_user_to_db(email, token_filename)
+    gmail.save_creds(email, creds)
 
     request.session['email'] = email
     return RedirectResponse("/dashboard")
@@ -68,6 +66,9 @@ async def dashboard(request: Request):
     if not email:
         return RedirectResponse("/")
     creds = gmail.load_creds(email)
+    if not creds:
+        request.session.clear()
+        return RedirectResponse("/")
     service = gmail.build_service(creds)
     raw_data = gmail.scan_inbox_by_batches(service, max_pages=10)
 
@@ -92,6 +93,9 @@ async def trash_senders(request: Request, senders: List[str] = Form(...), start_
         return RedirectResponse("/")
 
     creds = gmail.load_creds(email)
+    if not creds:
+        request.session.clear()
+        return RedirectResponse("/", status_code=303)
     service = gmail.build_service(creds)
 
     total_trashed = 0
@@ -107,6 +111,9 @@ async def delete_senders(request: Request, senders: List[str] = Form(...), start
         return RedirectResponse("/")
 
     creds = gmail.load_creds(email)
+    if not creds:
+        request.session.clear()
+        return RedirectResponse("/", status_code=303)
     service = gmail.build_service(creds)
 
     total_deleted = 0
@@ -122,6 +129,9 @@ async def filter_date(request: Request, start_date: str = Form(...), end_date: s
         return RedirectResponse("/")
 
     creds = gmail.load_creds(email)
+    if not creds:
+        request.session.clear()
+        return RedirectResponse("/", status_code=303)
     service = gmail.build_service(creds)
     #puts the filtered emails into messages variable
     sender_counts = gmail.filter_by_date(service, start_date, end_date)
