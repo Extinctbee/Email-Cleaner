@@ -5,8 +5,8 @@ from fastapi.templating import Jinja2Templates
 from starlette.middleware.sessions import SessionMiddleware
 from google_auth_oauthlib.flow import Flow
 
-from . import database
-from . import GmailScript as gmail
+import database
+import GmailScript as gmail
 import os
 from fastapi import Form
 from typing import List
