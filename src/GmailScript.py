@@ -3,7 +3,8 @@ import json
 from google.oauth2.credentials import Credentials
 from googleapiclient.discovery import build
 import database
-
+import time
+from googleapiclient.errors import HttpError
 
 
 SCOPES = ['https://www.googleapis.com/auth/gmail.modify']
@@ -14,7 +15,23 @@ SCOPES = ['https://www.googleapis.com/auth/gmail.modify']
 def login(service):
     
     return service.users().getProfile(userId='me').execute()
-    
+# Execute a request with exponential backoff for rate limits
+def execute_with_backoff(request, max_retries=5):
+  for attempt in range(max_retries):
+    try:
+      return request.execute()
+    except HttpError as e:
+      if e.resp.status in (403, 429) and (
+          "rateLimitExceeded" in str(e)
+          or "userRateLimitExceeded" in str(e)
+          or e.resp.status == 429
+      ):
+        wait = 2**attempt  # 1s, 2s, 4s, 8s, 16s
+        print(f"Rate limit hit. Waiting {wait}s before retry...")
+        time.sleep(wait)
+      else:
+        raise
+  raise Exception("Max retries exceeded due to Gmail API rate limits.")
 
 def scan_inbox_by_batches(service, max_pages=10):
     sender_counts = {}
@@ -40,6 +57,7 @@ def scan_inbox_by_batches(service, max_pages=10):
             pageToken=page_token
         ).execute()
         
+        
         messages = results.get('messages', [])
         if not messages:
             break
@@ -53,6 +71,7 @@ def scan_inbox_by_batches(service, max_pages=10):
         page_token = results.get('nextPageToken')
         pages_scanned += 1
         print(f"Scanned page {pages_scanned}")
+        time.sleep(1)  # Small delay to avoid hitting rate limits
         
         if not page_token:
             break
